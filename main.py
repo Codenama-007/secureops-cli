@@ -40,6 +40,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Secure Ops CLI")
     parser.add_argument("--triage", action="store_true", help="Enable optional LLM triage")
     parser.add_argument("--agent", action="store_true", help="Let ChatOllama select and invoke tools")
+    parser.add_argument("--browser-agent", action="store_true", help="Run Phase 3 Playwright Browser Agent")
     args = parser.parse_args()
 
     triage_enabled, triage_client = init_triage_client(args.triage)
@@ -79,6 +80,7 @@ def main() -> None:
             "suppressed_findings": [],
             "triage_enabled": triage_enabled,
             "triage_client": triage_client,
+            "browser_agent_enabled": args.browser_agent,
             "reasoning_summary": None,
             "error": None,
         })

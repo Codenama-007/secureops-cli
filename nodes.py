@@ -10,6 +10,7 @@ from langgraph.graph import END, START, StateGraph
 
 from tools.backend.blackbox import run_blackbox_probes
 from tools.backend.whitebox import run_whitebox_scans
+from tools.browser_agent.agent import run_browser_agent
 from tools.frontend.analyzers import run_all_analyzers
 from tools.frontend.collector import collect_frontend_data
 from tools.frontend.models import CrawlData, Finding
@@ -27,6 +28,7 @@ class ScanState(TypedDict):
     suppressed_findings: list[dict]
     triage_enabled: bool
     triage_client: Any | None
+    browser_agent_enabled: bool
     reasoning_summary: str | None
     error: str | None
 
@@ -91,6 +93,20 @@ def backend_node(state: ScanState) -> dict:
 
     existing = list(state.get("findings", []))
     existing.extend(backend_findings)
+    return {"findings": existing}
+
+
+def browser_agent_node(state: ScanState) -> dict:
+    """Run Phase 3 Playwright Browser Agent when enabled."""
+    if state.get("error") or not state.get("browser_agent_enabled"):
+        return {}
+    agent_findings = run_browser_agent(
+        url=state["url"],
+        crawl_data=state.get("crawl_data"),
+        findings=state.get("findings", []),
+    )
+    existing = list(state.get("findings", []))
+    existing.extend(agent_findings)
     return {"findings": existing}
 
 
@@ -167,6 +183,7 @@ def build_scan_graph():
     builder.add_node("analyze", analyze_node)
     builder.add_node("reason", reason_node)
     builder.add_node("backend", backend_node)
+    builder.add_node("browser_agent", browser_agent_node)
     builder.add_node("triage", triage_node)
     builder.add_node("report", report_node)
 
@@ -174,7 +191,8 @@ def build_scan_graph():
     builder.add_edge("collect", "analyze")
     builder.add_edge("analyze", "reason")
     builder.add_edge("reason", "backend")
-    builder.add_edge("backend", "triage")
+    builder.add_edge("backend", "browser_agent")
+    builder.add_edge("browser_agent", "triage")
     builder.add_edge("triage", "report")
     builder.add_edge("report", END)
     return builder.compile()
