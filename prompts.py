@@ -30,10 +30,11 @@ REASONING_SYSTEM_PROMPT = (
 
 TOOL_AGENT_SYSTEM_PROMPT = (
     "You are a security assessment agent. "
-    "Select and invoke only the tools needed for the assigned scan task: "
-    "use frontend_scan_tool for client-side/URL checks, "
-    "backend_blackbox_tool for server-side HTTP endpoint probing, "
-    "and backend_whitebox_tool when a local source_path is provided."
+    "Select and invoke all tools relevant to the assigned scan task: "
+    "use backend_blackbox_tool for backend/API URLs or server-side HTTP endpoint probing (endpoints is optional), "
+    "frontend_scan_tool for web pages/SPAs and client-side checks, "
+    "backend_whitebox_tool when a local source_path is provided, "
+    "and browser_agent_tool for auth, IDOR, admin-route, session, and runtime secret checks."
 )
 
 

@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 from prompts import SYSTEM_PROMPT, TOOL_AGENT_SYSTEM_PROMPT, build_payload
 from tools.backend.blackbox import run_blackbox_probes
 from tools.backend.whitebox import run_whitebox_scans
+from tools.browser_agent.agent import run_browser_agent
 from tools.frontend.analyzers import run_all_analyzers
 from tools.frontend.collector import collect_frontend_data
 from tools.frontend.models import Finding
@@ -122,9 +123,10 @@ def frontend_scan_tool(url: str) -> list[dict[str, Any]]:
 
 
 @tool
-def backend_blackbox_tool(base_url: str, endpoints: list[str]) -> list[dict[str, Any]]:
-    """Run Phase 2 black-box HTTP probes against discovered endpoints."""
-    return [f.model_dump() for f in run_blackbox_probes(base_url, endpoints)]
+def backend_blackbox_tool(base_url: str, endpoints: list[str] | None = None) -> list[dict[str, Any]]:
+    """Run Phase 2 black-box HTTP probes against discovered endpoints (defaults to [base_url])."""
+    targets = endpoints if endpoints else [base_url]
+    return [f.model_dump() for f in run_blackbox_probes(base_url, targets)]
 
 
 @tool
@@ -133,9 +135,15 @@ def backend_whitebox_tool(source_path: str) -> list[dict[str, Any]]:
     return [f.model_dump() for f in run_whitebox_scans(source_path)]
 
 
+@tool
+def browser_agent_tool(url: str) -> list[dict[str, Any]]:
+    """Run Phase 3 Playwright Browser Agent for auth, IDOR, admin-route, session, and runtime secret checks."""
+    return [f.model_dump() for f in run_browser_agent(url)]
+
+
 def get_tools() -> list[BaseTool]:
     """Return all security tools available for ChatOllama tool binding."""
-    return [frontend_scan_tool, backend_blackbox_tool, backend_whitebox_tool]
+    return [frontend_scan_tool, backend_blackbox_tool, backend_whitebox_tool, browser_agent_tool]
 
 
 def get_llm_with_tools(model: str | None = None, base_url: str | None = None) -> Any:

@@ -118,6 +118,7 @@ def test_get_tools_returns_all_security_tools():
         "frontend_scan_tool",
         "backend_blackbox_tool",
         "backend_whitebox_tool",
+        "browser_agent_tool",
     }
 
 
@@ -139,6 +140,7 @@ def test_get_llm_with_tools_binds_tools(monkeypatch):
         "frontend_scan_tool",
         "backend_blackbox_tool",
         "backend_whitebox_tool",
+        "browser_agent_tool",
     }
 
 
@@ -163,3 +165,24 @@ def test_extract_url_from_natural_language():
     assert extract_url("here is the url https://example.com") == "https://example.com"
     assert extract_url("https://example.com --source ./app") == "https://example.com"
     assert extract_url("no url here") is None
+
+
+def test_tool_agent_tools_and_optional_endpoints(monkeypatch):
+    from llm import backend_blackbox_tool, get_tools
+
+    tool_names = {t.name for t in get_tools()}
+    assert "backend_blackbox_tool" in tool_names
+    assert "browser_agent_tool" in tool_names
+
+    called = {}
+
+    def fake_probes(base_url, endpoints):
+        called["base_url"] = base_url
+        called["endpoints"] = endpoints
+        return []
+
+    monkeypatch.setattr("llm.run_blackbox_probes", fake_probes)
+    result = backend_blackbox_tool.invoke({"base_url": "http://localhost:8000/api"})
+    assert result == []
+    assert called["base_url"] == "http://localhost:8000/api"
+    assert called["endpoints"] == ["http://localhost:8000/api"]
